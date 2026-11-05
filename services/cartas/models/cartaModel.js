@@ -114,6 +114,6 @@ class CartaModel {
     }
 }
 console.log("[DEBUG]cartamodel.js carregado");
-console.log(CartaModel.listarTodas());
+//console.log(CartaModel.listarTodas());
 
 module.exports = CartaModel;
