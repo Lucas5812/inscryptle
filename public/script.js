@@ -31,6 +31,7 @@ const sugestoes = document.getElementById('sugestoes');
 const botao = document.getElementById('AdvBtn');
 const mensagem = document.getElementById('mensagem');
 const tbody = document.querySelector('#HistoricoTable tbody');
+const botaodica = document.getElementById('DicaBtn');
 
 let cartas = [];
 let idSelecionado = null;
@@ -84,11 +85,23 @@ document.addEventListener('click', fecharSugestoes);
 // ---------- tabela ----------
 function celula(texto, classe) {
   const td = document.createElement('td');
-  td.textContent = semAcento(texto);
+
+  if (texto === null || texto === undefined) {
+    td.textContent = '-';
+  }
+  else if (Array.isArray(texto)) {
+    td.textContent = semAcento(texto.join(', '));
+  }
+  else {
+    td.textContent = semAcento(String(texto));
+  }
+
   if (classe) {
     td.className = classe;
   }
+
   return td;
+
 }
 
 function textoNumero(valor, status) {
@@ -106,6 +119,7 @@ function textoLista(lista) {
 }
 
 function adicionarLinha(dados) {
+  console.log("[script][DEBUG] adicionarLinha chamado");
   const carta = dados.carta;
   const resultado = dados.resultado;
 
@@ -121,6 +135,30 @@ function adicionarLinha(dados) {
   tr.appendChild(celula(textoLista(carta.traits), resultado.traits));
   tbody.prepend(tr);
 }
+
+function adicionarDica(dados) {
+  //console.log("[script][DEBUG] adicionarDica chamado");
+  console.log("Objeto recebido:", dados.resultado);
+  const resultado = dados.resultado;
+
+
+  for (const chave in dados.resultado) {
+  console.log(chave, dados.resultado[chave]);
+  }
+  
+  const tr = document.createElement('tr');
+  tr.appendChild(celula("Dica"));
+  for (const chave in resultado){
+    if(resultado[chave] === null){
+      tr.appendChild(celula(""));
+    }
+    else{
+      tr.appendChild(celula(resultado[chave], "certo"))
+    };
+    tbody.prepend(tr);
+  };
+}
+
 
 function terminarJogo(carta) {
   jogoTerminado = true;
@@ -173,7 +211,32 @@ function aoApertarTecla(e) {
   }
 }
 
+//---------Pedir Dica-------------
+async function pedirDica(){
+try {
+    const resposta = await fetch('/dica');
+
+    if (!resposta.ok) {
+      throw new Error('Falha ao solicitar dica');
+    }
+
+    const dados = await resposta.json();
+
+    console.log(dados);
+
+    adicionarDica(dados);
+
+  } 
+  catch (erro) {
+    console.error('Erro ao pedir dica:', erro);
+  };
+  botaodica.setAttribute("disabled", true)
+};
+
+
+
 botao.addEventListener('click', adivinhar);
+botaodica.addEventListener('click', pedirDica)
 input.addEventListener('keydown', aoApertarTecla);
 
 // ---------- início ----------

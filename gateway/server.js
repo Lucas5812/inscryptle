@@ -27,6 +27,7 @@ app.use(express.json());
 app.use(express.static(path.join(__dirname, '..', 'public')));
 app.use('/cartas', encaminhar(cartasUrl));
 app.use('/palpite', encaminhar(jogoUrl));
+app.use('/dica', encaminhar(jogoUrl))
 
 app.listen(porta, (erro) => {
   if (erro) {

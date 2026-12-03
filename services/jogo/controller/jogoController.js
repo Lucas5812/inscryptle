@@ -1,6 +1,30 @@
 const desafioModel = require('../models/desafioModel.js');
 const jogoClient = require('../clients/jogoClient.js');
 
+let acertos = {
+  //verdadeiro ou falso, acertou ou errou, não admite meio termos
+ power: false,
+ health: false,
+ costAmount: false,
+ costType: false,
+ tribes: false,
+ sigils: false,
+ traits: false
+}
+
+function registraacertos(dados){
+  //console.log("[DEBUG]registraacertos chamado, variavel acertos atualmente é:")
+  //console.log(acertos)
+  for (const [chave, valor] of Object.entries(dados)){
+    if (valor == 'certo'){
+      //console.log(`[DEBUG]variável ${chave} estava correta, adicionando na lista de acertos`)
+      acertos[chave] = true
+    }
+  }
+  //console.log("[DEBUG] registraacertos terminou, atual lista de acertos: ")
+  //console.log(acertos)
+}
+
 function comparaNumero(palpite, certa) {
   if (palpite === certa) {
     return 'certo';
@@ -66,17 +90,62 @@ class JogoController {
       }
 
       const certa = await cartaDoDia();
-
+      const comparacao = compararCartas(palpite, certa)
+      registraacertos(comparacao)
       res.json({
         acertou: palpite.id === certa.id,
         carta: palpite,
-        resultado: compararCartas(palpite, certa),
+        resultado: comparacao,
       });
     } catch (erro) {
       console.error('Erro ao processar palpite:', erro);
       res.status(500).json({ erro: 'Não foi possível processar o palpite.' });
     }
   }
-}
+
+  static async pedirDica(req, res){
+    console.log("[DEBUG]jogoController.pedirDica Chamado");
+    try{
+      let acertosfaltantes = []
+      for (const chave in acertos){
+      if (acertos[chave] === false){
+        acertosfaltantes.push(chave);
+      };
+    };
+
+    if (acertosfaltantes.length === 0) {
+        return res.json({
+          mensagem: 'Todos os atributos já foram descobertos!'
+        });
+      };
+
+    console.log(`[DEBUG] jogoController.pedirDica, acertos faltantes: ${acertosfaltantes}`);
+    let atributoaleatorio = acertosfaltantes[Math.floor(Math.random() * acertosfaltantes.length)];
+    console.log(`[DEBUG] jogoController.pedirDica, Atributo aleatório selecionado: ${atributoaleatorio}`);
+    const certa = await cartaDoDia();
+    console.log(`[DEBUG] jogoController.pedirDica atributo da carta escolhido para a dica é: ${certa[atributoaleatorio]}`);
+    let dicaRes = {};
+    for (const chave in acertos){
+      if (chave === atributoaleatorio){
+        dicaRes[chave] = certa[atributoaleatorio];
+      }
+      else{
+        dicaRes[chave] = null;
+      };
+    };
+
+    console.log(`[DEBUG] jogoController.pedirDica dica resposta:`);
+    console.log(dicaRes);
+    res.json({
+      resultado: dicaRes
+    });
+    
+    } 
+    catch(erro){
+        console.error('Erro ao processar dica:', erro);
+        res.status(500).json({ erro: 'Não foi possível processar a dica.' });
+    };
+  };
+};
 
 module.exports = JogoController;
