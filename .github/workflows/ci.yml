@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:     
+  pull_request:               
+    branches: [main]
+  workflow_dispatch:         
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  testar:
+    name: Testar com Node ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]       
+
+    steps:
+      - name: Baixar o código do repositório
+        uses: actions/checkout@v6
+
+      - name: Instalar o Node.js ${{ matrix.node }}
+        uses: actions/setup-node@v6
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+
+      - name: Instalar as dependências
+        run: npm ci
+
+      - name: Verificar a sintaxe dos arquivos JavaScript
+        run: |
+          find gateway services scripts public test -name '*.js' -print0 | xargs -0 -n 1 node --check
+          node --check iniciar.js
+          
+      - name: Validar o JSON dos dados e a existência dos bancos
+        run: |
+          node -e "JSON.parse(require('node:fs').readFileSync('data/inscryption_ato1_ptbr.json', 'utf8')); console.log('JSON válido')"
+          test -f db/cartas.db && test -f db/jogo.db
+          
+      - name: Subir os três serviços e testar a API
+        run: npm test

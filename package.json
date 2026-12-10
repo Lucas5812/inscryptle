@@ -10,8 +10,11 @@
     "start": "node iniciar.js",
     "start:cartas": "node services/cartas/server.js",
     "start:jogo": "node services/jogo/server.js",
-    "start:gateway": "node gateway/server.js"
+    "start:gateway": "node gateway/server.js",
+    "test": "node --test --test-reporter=spec test/api-test.js"
   },
+  "engines": { "node": ">=22.13" },
+
   "dependencies": {
     "express": "^5.3.0"
   }
