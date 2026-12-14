@@ -24,9 +24,10 @@ function encaminhar(urlBase) {
     };
 }
 app.use(express.json());
-app.use(express.static(path.join(__dirname, '..', 'public')));
+app.use(express.static(path.join(__dirname, '..', 'public'), { index: 'main.html' }));
 app.use('/cartas', encaminhar(cartasUrl));
 app.use('/palpite', encaminhar(jogoUrl));
+app.use('/dica', encaminhar(jogoUrl))
 
 app.listen(porta, (erro) => {
   if (erro) {

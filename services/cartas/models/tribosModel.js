@@ -41,6 +41,6 @@ class tribosModel {
 }
 
 console.log("[DEBUG]tribosModel.js carregado");
-console.log(tribosModel.listarTodas());
+//console.log(tribosModel.listarTodas());
 
 module.exports = tribosModel;

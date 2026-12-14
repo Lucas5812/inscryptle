@@ -45,6 +45,6 @@ class CaracteristicaModel{
 
 console.log("[DEBUG]Características.js Carregado");
 
-console.log(CaracteristicaModel.listarTodas());
+//console.log(CaracteristicaModel.listarTodas());
 
 module.exports = CaracteristicaModel;

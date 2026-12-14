@@ -42,6 +42,6 @@ class sigiloModel {
 
 
 console.log("[DEBUG]sigiloModel.js carregado");
-console.log(sigiloModel.listarTodas());
+//console.log(sigiloModel.listarTodas());
 
 module.exports = sigiloModel;

@@ -52,6 +52,6 @@ class desafioModel {
 }
 
 console.log("[DEBUG]desafioModel.js carregado");
-console.log(desafioModel.listarTodas());
+//console.log(desafioModel.listarTodas());
 
 module.exports = desafioModel;
