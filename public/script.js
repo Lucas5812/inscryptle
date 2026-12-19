@@ -15,9 +15,14 @@ async function buscarCartas() {
 }
 
 async function enviarPalpite(id) {
+  const headers = { 'Content-Type': 'application/json' };
+  const token = pegarToken();
+  if (token) {
+    headers.Authorization = 'Bearer ' + token;
+  }
   const resposta = await fetch('/palpite', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: headers,
     body: JSON.stringify({ id: id }),
   });
   if (!resposta.ok) {
@@ -197,6 +202,9 @@ async function adivinhar() {
     return;
   }
   adicionarLinha(dados);
+  if (pegarToken() && dados.historico === false) {
+    mensagem.textContent = 'Sua sessão expirou: este palpite não foi salvo no histórico. Entre de novo.';
+  }
   input.value = '';
   input.focus();
 
@@ -211,7 +219,6 @@ function aoApertarTecla(e) {
   }
 }
 
-//---------Pedir Dica-------------
 async function pedirDica(){
 try {
     const resposta = await fetch('/dica');
@@ -239,12 +246,49 @@ botao.addEventListener('click', adivinhar);
 botaodica.addEventListener('click', pedirDica)
 input.addEventListener('keydown', aoApertarTecla);
 
-// ---------- início ----------
+async function retomarPartida() {
+  const aviso = document.getElementById('avisoLogin');
+  const token = pegarToken();
+  if (!token) {
+    aviso.style.display = 'block';
+    return;
+  }
+
+  try {
+    const resposta = await fetch('/palpite/hoje', {
+      headers: { Authorization: 'Bearer ' + token },
+    });
+    if (!resposta.ok) {
+      return;
+    }
+    const dados = await resposta.json();
+
+    if (dados.historico === false) {
+      aviso.style.display = 'block';
+      return;
+    }
+
+    for (const p of dados.palpites) {
+      jaChutados.add(p.carta.id);
+      adicionarLinha(p);
+    }
+
+    const ultimo = dados.palpites[dados.palpites.length - 1];
+    if (dados.concluido && ultimo) {
+      terminarJogo(ultimo.carta);
+    }
+  } catch (erro) {
+    console.error('Não foi possível retomar a partida:', erro);
+  }
+}
+
 async function iniciar() {
   try {
     cartas = await buscarCartas();
   } catch (erro) {
     mensagem.textContent = 'Não foi possível carregar as cartas.';
+    return;
   }
+  await retomarPartida();
 }
 iniciar();
