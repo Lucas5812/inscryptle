@@ -141,34 +141,33 @@ function adicionarLinha(dados) {
   tbody.prepend(tr);
 }
 
+const COLUNAS_DICA = ['power', 'health', 'costAmount', 'costType', 'tribes', 'sigils', 'traits'];
+
 function adicionarDica(dados) {
-  //console.log("[script][DEBUG] adicionarDica chamado");
-  console.log("Objeto recebido:", dados.resultado);
-  const resultado = dados.resultado;
-
-
-  for (const chave in dados.resultado) {
-  console.log(chave, dados.resultado[chave]);
-  }
-  
   const tr = document.createElement('tr');
-  tr.appendChild(celula("Dica"));
-  for (const chave in resultado){
-    if(resultado[chave] === null){
-      tr.appendChild(celula(""));
-    }
-    else{
-      tr.appendChild(celula(resultado[chave], "certo"))
-    };
-    tbody.prepend(tr);
-  };
-}
+  tr.appendChild(celula('Dica'));
 
+  for (const coluna of COLUNAS_DICA) {
+    if (coluna !== dados.atributo) {
+      tr.appendChild(celula(''));
+      continue;
+    }
+
+    let valor = dados.valor;
+    if (valor === null || valor === undefined || (Array.isArray(valor) && valor.length === 0)) {
+      valor = 'Nenhum';
+    }
+    tr.appendChild(celula(valor, 'certo'));
+  }
+
+  tbody.prepend(tr);
+}
 
 function terminarJogo(carta) {
   jogoTerminado = true;
   input.disabled = true;
   botao.disabled = true;
+  botaodica.disabled = true;
   sugestoes.style.display = 'none';
   mensagem.textContent = 'Você acertou! A carta era ' + semAcento(carta.nome) + '.';
 }
@@ -219,9 +218,56 @@ function aoApertarTecla(e) {
   }
 }
 
-async function pedirDica(){
-try {
-    const resposta = await fetch('/dica');
+const CHAVE_DICA = 'inscryptle_dica';
+
+function diaUTC() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function salvarDicaLocal(dica) {
+  try {
+    localStorage.setItem(CHAVE_DICA, JSON.stringify({ dia: diaUTC(), atributo: dica.atributo, valor: dica.valor }));
+  } catch (erro) {
+    console.warn('Não foi possível lembrar a dica neste navegador:', erro);
+  }
+}
+
+function lerDicaLocal() {
+  try {
+    const guardada = JSON.parse(localStorage.getItem(CHAVE_DICA));
+    return guardada && guardada.dia === diaUTC() ? guardada : null;
+  } catch (erro) {
+    return null;
+  }
+}
+
+function mostrarDicaJaUsada(dica) {
+  adicionarDica(dica);
+  botaodica.disabled = true;
+}
+
+function cabecalhoDica() {
+  const headers = { 'Content-Type': 'application/json' };
+  const token = pegarToken();
+  if (token) {
+    headers.Authorization = 'Bearer ' + token;
+  }
+  return headers;
+}
+
+async function pedirDica() {
+  if (jogoTerminado || botaodica.disabled) {
+    return;
+  }
+
+  botaodica.disabled = true;
+
+  try {
+    const resposta = await fetch('/dica', {
+      method: 'POST',
+      headers: cabecalhoDica(),
+      body: JSON.stringify({ ids: Array.from(jaChutados) }),
+    });
 
     if (!resposta.ok) {
       throw new Error('Falha ao solicitar dica');
@@ -229,28 +275,40 @@ try {
 
     const dados = await resposta.json();
 
-    console.log(dados);
+    if (dados.mensagem) {
+      mensagem.textContent = dados.mensagem;
+      return;
+    }
 
     adicionarDica(dados);
+    if (!dados.salva) {
+      salvarDicaLocal(dados)
+    }
 
-  } 
-  catch (erro) {
+  } catch (erro) {
     console.error('Erro ao pedir dica:', erro);
-  };
-  botaodica.setAttribute("disabled", true)
-};
-
-
+    mensagem.textContent = 'Não foi possível pegar a dica. Tente de novo.';
+    botaodica.disabled = false;
+  }
+}
 
 botao.addEventListener('click', adivinhar);
-botaodica.addEventListener('click', pedirDica)
+botaodica.addEventListener('click', pedirDica);
 input.addEventListener('keydown', aoApertarTecla);
+
+function restaurarDicaLocal() {
+  const dica = lerDicaLocal();
+  if (dica) {
+    mostrarDicaJaUsada(dica);
+  }
+}
 
 async function retomarPartida() {
   const aviso = document.getElementById('avisoLogin');
   const token = pegarToken();
   if (!token) {
     aviso.style.display = 'block';
+    restaurarDicaLocal();
     return;
   }
 
@@ -265,12 +323,17 @@ async function retomarPartida() {
 
     if (dados.historico === false) {
       aviso.style.display = 'block';
+      restaurarDicaLocal();
       return;
     }
 
     for (const p of dados.palpites) {
       jaChutados.add(p.carta.id);
       adicionarLinha(p);
+    }
+
+    if (dados.dica) {
+      mostrarDicaJaUsada(dados.dica);
     }
 
     const ultimo = dados.palpites[dados.palpites.length - 1];

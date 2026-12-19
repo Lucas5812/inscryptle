@@ -2,24 +2,23 @@ const desafioModel = require('../models/desafioModel.js');
 const jogoClient = require('../clients/jogoClient.js');
 const usuariosClient = require('../clients/usuariosClient.js');
 
-let acertos = {
+const ATRIBUTOS = ['power', 'health', 'costAmount', 'costType', 'tribes', 'sigils', 'traits'];
 
- power: false,
- health: false,
- costAmount: false,
- costType: false,
- tribes: false,
- sigils: false,
- traits: false
-}
-
-function registraacertos(dados){
-
-  for (const [chave, valor] of Object.entries(dados)){
-    if (valor == 'certo'){
-      acertos[chave] = true
+function atributosAcertados(palpites, certa) {
+  const acertados = new Set();
+  for (const palpite of palpites) {
+    const comparacao = compararCartas(palpite, certa);
+    for (const chave of ATRIBUTOS) {
+      if (comparacao[chave] === 'certo') {
+        acertados.add(chave);
+      }
     }
   }
+  return acertados;
+}
+
+function valorDoAtributo(carta, atributo) {
+  return carta[atributo] === undefined ? null : carta[atributo];
 }
 
 function comparaNumero(palpite, certa) {
@@ -65,6 +64,8 @@ async function desafioDoDia() {
         await desafioModel.criar(sorteada.id, hoje);
     }
     catch (erro) {
+        // duas requisições criaram o desafio do dia ao mesmo tempo: a coluna Date é UNIQUE,
+        // então a segunda falha e basta reler o que a primeira gravou
         if (erro.code !== 'ER_DUP_ENTRY') {
             throw erro;
         }
@@ -97,7 +98,6 @@ class JogoController {
 
       const { desafioId, carta: certa } = await desafioDoDia();
       const comparacao = compararCartas(palpite, certa)
-      registraacertos(comparacao)
       const acertou = palpite.id === certa.id;
 
       // Quem está logado (mandou o token) tem o palpite gravado no histórico.
@@ -139,6 +139,7 @@ class JogoController {
       try {
         partida = await usuariosClient.buscarPartida(autorizacao, desafioId);
       } catch (erro) {
+        // token vencido/inválido ou serviço de Usuários fora do ar: joga sem histórico
         console.warn('Não foi possível retomar a partida:', erro.message);
         return res.json({ concluido: false, palpites: [], historico: false });
       }
@@ -153,58 +154,84 @@ class JogoController {
           continue;
         }
         const comparacao = compararCartas(carta, certa);
-        registraacertos(comparacao);
         palpites.push({ acertou: carta.id === certa.id, carta: carta, resultado: comparacao });
       }
 
-      res.json({ concluido: partida.concluido, palpites: palpites, historico: true });
+      const dica = partida.dica
+        ? { atributo: partida.dica, valor: valorDoAtributo(certa, partida.dica), salva: true }
+        : null;
+
+      res.json({ concluido: partida.concluido, palpites: palpites, historico: true, dica: dica });
     } catch (erro) {
       console.error('Erro ao retomar partida:', erro);
       res.status(500).json({ erro: 'Não foi possível retomar a partida.' });
     }
   }
+  static async pedirDica(req, res) {
+    try {
+      const { desafioId, carta: certa } = await desafioDoDia();
+      const autorizacao = req.headers.authorization;
 
-  static async pedirDica(req, res){
-    console.log("[DEBUG]jogoController.pedirDica Chamado");
-    try{
-      let acertosfaltantes = []
-      for (const chave in acertos){
-      if (acertos[chave] === false){
-        acertosfaltantes.push(chave);
-      };
-    };
-
-    if (acertosfaltantes.length === 0) {
-        return res.json({
-          mensagem: 'Todos os atributos já foram descobertos!'
-        });
-      };
-
-    console.log(`[DEBUG] jogoController.pedirDica, acertos faltantes: ${acertosfaltantes}`);
-    let atributoaleatorio = acertosfaltantes[Math.floor(Math.random() * acertosfaltantes.length)];
-    console.log(`[DEBUG] jogoController.pedirDica, Atributo aleatório selecionado: ${atributoaleatorio}`);
-    const certa = await cartaDoDia();
-    console.log(`[DEBUG] jogoController.pedirDica atributo da carta escolhido para a dica é: ${certa[atributoaleatorio]}`);
-    let dicaRes = {};
-    for (const chave in acertos){
-      if (chave === atributoaleatorio){
-        dicaRes[chave] = certa[atributoaleatorio];
+      let partida = null;
+      if (autorizacao) {
+        try {
+          partida = await usuariosClient.buscarPartida(autorizacao, desafioId);
+        } catch (erro) {
+          // token vencido/inválido ou serviço de Usuários fora do ar: segue como visitante
+          console.warn('Dica sem histórico:', erro.message);
+        }
       }
-      else{
-        dicaRes[chave] = null;
-      };
-    };
 
-    res.json({
-      resultado: dicaRes
-    });
-    
-    } 
-    catch(erro){
-        console.error('Erro ao processar dica:', erro);
-        res.status(500).json({ erro: 'Não foi possível processar a dica.' });
-    };
-  };
-};
+      if (partida && partida.dica) {
+        return res.json({ atributo: partida.dica, valor: valorDoAtributo(certa, partida.dica), repetida: true, salva: true });
+      }
+
+      let ids;
+      if (partida) {
+        ids = partida.palpites;
+      } else {
+        ids = Array.isArray(req.body && req.body.ids) ? req.body.ids.map(Number) : [];
+        if (!ids.every(Number.isInteger)) {
+          return res.status(400).json({ erro: 'Lista de cartas inválida.' });
+        }
+      }
+
+      const palpites = [];
+      for (const id of new Set(ids)) {
+        const carta = await jogoClient.buscarCompletaPorId(id);
+        if (carta) {
+          palpites.push(carta);
+        }
+      }
+
+      const acertados = atributosAcertados(palpites, certa);
+      const faltantes = ATRIBUTOS.filter(function (chave) {
+        return !acertados.has(chave);
+      });
+
+      if (faltantes.length === 0) {
+        return res.json({ mensagem: 'Todos os atributos já foram descobertos!' });
+      }
+
+      let atributo = faltantes[Math.floor(Math.random() * faltantes.length)];
+      let salva = false;
+
+      if (partida) {
+        try {
+          const gravada = await usuariosClient.registrarDica(autorizacao, { desafioId, atributo });
+          atributo = gravada.atributo; // se outra aba chegou primeiro, vale a dica dela
+          salva = true;
+        } catch (erro) {
+          console.warn('Dica não foi gravada no histórico:', erro.message);
+        }
+      }
+
+      res.json({ atributo: atributo, valor: valorDoAtributo(certa, atributo), salva: salva });
+    } catch (erro) {
+      console.error('Erro ao processar dica:', erro);
+      res.status(500).json({ erro: 'Não foi possível processar a dica.' });
+    }
+  }
+}
 
 module.exports = JogoController;
