@@ -5,6 +5,7 @@ const app = express()
 const porta = process.env.PORT || 3000;
 const cartasUrl = process.env.cartasUrl || 'http://localhost:3001';
 const jogoUrl = process.env.jogoUrl || 'http://localhost:3002';
+const usuariosUrl = process.env.usuariosUrl || 'http://localhost:3003';
 
 function encaminhar(urlBase) {
     return async function (req, res) {
@@ -12,7 +13,11 @@ function encaminhar(urlBase) {
             const existe = req.method !== 'GET' && req.method !== 'HEAD';
             const resposta = await fetch(urlBase + req.originalUrl, {
                 method: req.method,
-                headers: {'Content-Type' : 'application/json'},
+                headers: {
+                    'Content-Type': 'application/json',
+                    // repassa o token de login para o serviço
+                    ...(req.headers.authorization ? { Authorization: req.headers.authorization } : {}),
+                },
                 body: existe ? JSON.stringify(req.body) : undefined,
             });
             const dados = await resposta.json();
@@ -27,7 +32,8 @@ app.use(express.json());
 app.use(express.static(path.join(__dirname, '..', 'public'), { index: 'main.html' }));
 app.use('/cartas', encaminhar(cartasUrl));
 app.use('/palpite', encaminhar(jogoUrl));
-app.use('/dica', encaminhar(jogoUrl))
+app.use('/dica', encaminhar(jogoUrl));
+app.use('/usuarios', encaminhar(usuariosUrl));
 
 app.listen(porta, (erro) => {
   if (erro) {

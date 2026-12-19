@@ -4,6 +4,7 @@ const path = require('node:path');
 const servicos = [
   { nome: 'cartas', arquivo: 'services/cartas/server.js' },
   { nome: 'jogo', arquivo: 'services/jogo/server.js' },
+  { nome: 'usuarios', arquivo: 'services/usuarios/server.js' },
   { nome: 'gateway', arquivo: 'gateway/server.js' },
 ];
 
