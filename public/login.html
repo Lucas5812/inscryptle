@@ -3,26 +3,49 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Inscryptle</title>
+    <title>Inscryptle - Entrar</title>
     <link rel="stylesheet" href="style.css">
+    <style>
+        .dados {
+            font-family: Verdana, Geneva, Tahoma, sans-serif;
+        }
+    </style>
 </head>
 <body>
-    <Header><h1 class="destaque">Inscryptle</h1></Header>
-    <p>Registre-se para ter acesso ao seu histórico de jogos</p>
-    <form action="[TBA]" method="post">
-        <label for="nome">Nome de usuário:</label><br>
-        <input type="text" name="nome" id="inptnome"><br>
-        <label for="email">Seu Email:</label><br>
-        <input type="email" name="email" id="inptemail"><br>
-        <label for="senha">Sua senha:</label><br>
-        <input type="password" name="senha" id="inptsenha"><br>
-        <label for="senhaconf">Confirmar senha:</label><br>
-        <input type="password" name="senhaconf" id="inptsenhaconf"><br>
-        <label for="mostrarsenha">Mostrar senha</label><br>
-        <input type="checkbox" name="mostrarsenha" id="inptmostrarsenha"><br>
-        <input type="submit" value="Registrar">
+    <header><h1 class="destaque">Inscryptle</h1></header>
+    <p>Entre ou crie uma conta para ter acesso ao seu histórico de jogos</p>
 
+    <div class="abas">
+        <button type="button" class="botao aba ativa" id="abaEntrar">Entrar</button>
+        <button type="button" class="botao aba" id="abaCadastro">Criar conta</button>
+    </div>
+
+    <form id="formEntrar" class="auth-form">
+        <label for="loginEmail">Seu email:</label><br>
+        <input type="email" id="loginEmail" autocomplete="email" required class="dados"><br>
+        <label for="loginSenha">Sua senha:</label><br>
+        <input type="password" id="loginSenha" autocomplete="current-password" required class="dados"><br>
+        <input type="submit" class="botao" value="Entrar">
     </form>
 
+    <form id="formCadastro" class="auth-form" style="display: none;">
+        <label for="cadNome">Nome de usuário:</label><br>
+        <input type="text" id="cadNome" autocomplete="username" minlength="3" maxlength="50" required class="dados"><br>
+        <label for="cadEmail">Seu email:</label><br>
+        <input type="email" id="cadEmail" autocomplete="email" required class="dados"><br>
+        <label for="cadSenha">Sua senha (mínimo 8 caracteres):</label><br>
+        <input type="password" id="cadSenha" autocomplete="new-password" minlength="8" required class="dados"><br>
+        <label for="cadSenhaConf">Confirmar senha:</label><br>
+        <input type="password" id="cadSenhaConf" autocomplete="new-password" required class="dados"><br>
+        <label for="mostrarSenha">Mostrar senha</label>
+        <input type="checkbox" id="mostrarSenha"><br>
+        <input type="submit" class="botao" value="Criar conta">
+    </form>
+
+    <p id="mensagem" class="msg-auth"></p>
+    <p><a href="main.html" class="destaque">Voltar sem entrar</a></p>
+
+    <script src="auth.js"></script>
+    <script src="login.js"></script>
 </body>
 </html>

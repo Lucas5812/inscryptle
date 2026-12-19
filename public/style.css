@@ -126,3 +126,47 @@ td {
 }
 
 
+
+/* ---------- login / cadastro ---------- */
+.abas {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+
+.aba {
+  background-color: gray;
+  color: white;
+  padding: 8px 16px;
+  border-radius: 5px;
+}
+
+.aba.ativa {
+  background-color: #b58900;
+}
+
+.auth-form input[type="text"],
+.auth-form input[type="email"],
+.auth-form input[type="password"] {
+  color: black;
+  margin-bottom: 10px;
+  padding: 4px;
+  width: 250px;
+}
+
+.auth-form input[type="submit"] {
+  background-color: #b58900;
+  color: white;
+  padding: 8px 20px;
+  border-radius: 5px;
+}
+
+.msg-auth {
+  color: lightcoral;
+  min-height: 1.2em;
+}
+
+.saudacao {
+  color: gold;
+}

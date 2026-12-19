@@ -10,12 +10,20 @@
     <Header><h1 class="destaque">Inscryptle</h1></Header>
     <p>Selecione um modo de jogo</p>
     <div class="modos">
-        <a href="">
+        <a href="login.html" id="linkConta">
             <button type="button" class="modobtn">
                 <img src="https://static.wikia.nocookie.net/inscryption/images/4/4a/Deathcard_Kaycee.png/revision/latest?cb=20230224203543" alt="Um personagem oculto em sombras">
                 <div class="texto-modo">
-                    <span class="titulo-modo">Registrar</span><br>
-                    <span>Registre para salvar histórico</span>
+                    <span class="titulo-modo" id="tituloConta">Entrar / Registrar</span><br>
+                    <span id="textoConta">Entre para salvar histórico</span>
+                </div>
+            </button>
+        </a>
+        <a href="historico.html" id="linkHistorico" style="display: none;">
+            <button type="button" class="modobtn">
+                <div class="texto-modo">
+                    <span class="titulo-modo">Meu histórico</span><br>
+                    <span>Veja suas partidas anteriores</span>
                 </div>
             </button>
         </a>
@@ -29,5 +37,22 @@
             </button>
         </a>
     </div>
+
+    <script src="auth.js"></script>
+    <script>
+        usuarioLogado().then(function (usuario) {
+            if (!usuario) {
+                return;
+            }
+            document.getElementById('tituloConta').textContent = 'Olá, ' + usuario.nome;
+            document.getElementById('textoConta').textContent = 'Clique para sair';
+            document.getElementById('linkHistorico').style.display = '';
+            document.getElementById('linkConta').addEventListener('click', function (e) {
+                e.preventDefault();
+                sair();
+                window.location.reload();
+            });
+        });
+    </script>
 </body>
 </html>
