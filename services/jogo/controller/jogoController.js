@@ -1,8 +1,9 @@
 const desafioModel = require('../models/desafioModel.js');
 const jogoClient = require('../clients/jogoClient.js');
+const usuariosClient = require('../clients/usuariosClient.js');
 
 let acertos = {
-  //verdadeiro ou falso, acertou ou errou, não admite meio termos
+
  power: false,
  health: false,
  costAmount: false,
@@ -13,16 +14,12 @@ let acertos = {
 }
 
 function registraacertos(dados){
-  //console.log("[DEBUG]registraacertos chamado, variavel acertos atualmente é:")
-  //console.log(acertos)
+
   for (const [chave, valor] of Object.entries(dados)){
     if (valor == 'certo'){
-      //console.log(`[DEBUG]variável ${chave} estava correta, adicionando na lista de acertos`)
       acertos[chave] = true
     }
   }
-  //console.log("[DEBUG] registraacertos terminou, atual lista de acertos: ")
-  //console.log(acertos)
 }
 
 function comparaNumero(palpite, certa) {
@@ -57,23 +54,32 @@ function compararCartas(palpite, certa) {
   };
 }
 
-async function cartaDoDia() {
+async function desafioDoDia() {
   const hoje = desafioModel.dataDeHoje();
-  let desafio = desafioModel.buscarPorDia(hoje);
+  let desafio = await desafioModel.buscarPorDia(hoje);
 
   if (!desafio) {
     const cartas = await jogoClient.listar();
     const sorteada = cartas[Math.floor(Math.random() * cartas.length)];
     try {
-        desafioModel.criar(sorteada.id, hoje);
+        await desafioModel.criar(sorteada.id, hoje);
     }
     catch (erro) {
-
+        if (erro.code !== 'ER_DUP_ENTRY') {
+            throw erro;
+        }
     }
-    desafio = desafioModel.buscarPorDia(hoje);
+    desafio = await desafioModel.buscarPorDia(hoje);
   }
 
-  return jogoClient.buscarCompletaPorId(desafio.CartaID);
+  return {
+    desafioId: desafio.id,
+    carta: await jogoClient.buscarCompletaPorId(desafio.cartaid),
+  };
+}
+
+async function cartaDoDia() {
+  return (await desafioDoDia()).carta;
 }
 
 class JogoController {
@@ -89,17 +95,72 @@ class JogoController {
         return res.status(404).json({ erro: 'Carta não encontrada.' });
       }
 
-      const certa = await cartaDoDia();
+      const { desafioId, carta: certa } = await desafioDoDia();
       const comparacao = compararCartas(palpite, certa)
       registraacertos(comparacao)
+      const acertou = palpite.id === certa.id;
+
+      // Quem está logado (mandou o token) tem o palpite gravado no histórico.
+      // Se o histórico falhar, o jogo continua normalmente.
+      let historico = false;
+      const autorizacao = req.headers.authorization;
+      if (autorizacao) {
+        try {
+          await usuariosClient.registrarPalpite(autorizacao, { desafioId, cartaId: palpite.id, acertou });
+          historico = true;
+        } catch (erro) {
+          console.warn('Palpite não foi para o histórico:', erro.message);
+        }
+      }
+
       res.json({
-        acertou: palpite.id === certa.id,
+        acertou: acertou,
         carta: palpite,
         resultado: comparacao,
+        historico: historico,
       });
     } catch (erro) {
       console.error('Erro ao processar palpite:', erro);
       res.status(500).json({ erro: 'Não foi possível processar o palpite.' });
+    }
+  }
+
+  // Devolve os palpites que a pessoa logada já fez hoje, no mesmo formato do POST /palpite
+  static async hoje(req, res) {
+    try {
+      const autorizacao = req.headers.authorization;
+      if (!autorizacao) {
+        return res.json({ concluido: false, palpites: [], historico: false });
+      }
+
+      const { desafioId, carta: certa } = await desafioDoDia();
+
+      let partida;
+      try {
+        partida = await usuariosClient.buscarPartida(autorizacao, desafioId);
+      } catch (erro) {
+        console.warn('Não foi possível retomar a partida:', erro.message);
+        return res.json({ concluido: false, palpites: [], historico: false });
+      }
+
+      const todas = await jogoClient.listar();
+      const porId = new Map(todas.map(function (c) { return [c.id, c]; }));
+
+      const palpites = [];
+      for (const cartaId of partida.palpites) {
+        const carta = porId.get(cartaId);
+        if (!carta) {
+          continue;
+        }
+        const comparacao = compararCartas(carta, certa);
+        registraacertos(comparacao);
+        palpites.push({ acertou: carta.id === certa.id, carta: carta, resultado: comparacao });
+      }
+
+      res.json({ concluido: partida.concluido, palpites: palpites, historico: true });
+    } catch (erro) {
+      console.error('Erro ao retomar partida:', erro);
+      res.status(500).json({ erro: 'Não foi possível retomar a partida.' });
     }
   }
 
@@ -134,8 +195,6 @@ class JogoController {
       };
     };
 
-    console.log(`[DEBUG] jogoController.pedirDica dica resposta:`);
-    console.log(dicaRes);
     res.json({
       resultado: dicaRes
     });

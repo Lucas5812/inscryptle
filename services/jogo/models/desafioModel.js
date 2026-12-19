@@ -1,57 +1,48 @@
 const db = require('../config/connection.js');
 
+const COLUNAS = 'id, `Date` AS data, cartaid';
+
 class desafioModel {
 
   static dataDeHoje() {
     return new Date().toISOString().slice(0, 10);
   }
 
-  static listarTodas() {
-    const sql = "SELECT * FROM DesafiosDiarios";
-
-    return db.prepare(sql).all();
+  static async listarTodas() {
+    const [linhas] = await db.execute(`SELECT ${COLUNAS} FROM desafiosdiarios`);
+    return linhas;
   }
 
-  static buscarPorId(id) {
-    const sql = "SELECT * FROM DesafiosDiarios WHERE ID = ?";
-
-    return db.prepare(sql).get(id);
+  static async buscarPorId(id) {
+    const [linhas] = await db.execute(`SELECT ${COLUNAS} FROM desafiosdiarios WHERE id = ?`, [id]);
+    return linhas[0];
   }
 
-  static buscarPorDia(data) {
-    const sql = 'SELECT * FROM DesafiosDiarios WHERE Date = ?';
-
-    return db.prepare(sql).get(data);
+  static async buscarPorDia(data) {
+    const [linhas] = await db.execute(`SELECT ${COLUNAS} FROM desafiosdiarios WHERE \`Date\` = ?`, [data]);
+    return linhas[0];
   }
 
-  // Cria o desafio de um dia (por padrão, hoje)
-  static criar(cartaid, data = desafioModel.dataDeHoje()) {
-    const sql = `
-    INSERT INTO DesafiosDiarios(Date, CartaID)
-    VALUES (?, ?)
-    `;
-
-    return db.prepare(sql).run(data, cartaid);
+  static async criar(cartaid, data = desafioModel.dataDeHoje()) {
+    const [resultado] = await db.execute(
+      'INSERT INTO desafiosdiarios (`Date`, cartaid) VALUES (?, ?)',
+      [data, cartaid]
+    );
+    return resultado;
   }
 
-  static atualizar(id, novadata, novacartaId) {
-    const sql = `
-    UPDATE DesafiosDiarios
-    SET Date = ?, CartaID = ?
-    WHERE ID = ?
-    `;
-
-    return db.prepare(sql).run(novadata, novacartaId, id);
+  static async atualizar(id, novadata, novacartaId) {
+    const [resultado] = await db.execute(
+      'UPDATE desafiosdiarios SET `Date` = ?, cartaid = ? WHERE id = ?',
+      [novadata, novacartaId, id]
+    );
+    return resultado;
   }
 
-  static excluir(id) {
-    const sql = 'DELETE FROM DesafiosDiarios WHERE ID = ?';
-
-    return db.prepare(sql).run(id);
+  static async excluir(id) {
+    const [resultado] = await db.execute('DELETE FROM desafiosdiarios WHERE id = ?', [id]);
+    return resultado;
   }
 }
-
-console.log("[DEBUG]desafioModel.js carregado");
-//console.log(desafioModel.listarTodas());
 
 module.exports = desafioModel;
