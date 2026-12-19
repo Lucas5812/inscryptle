@@ -3,10 +3,10 @@ const db = require('../config/connection');
 function agruparPorCarta(linhas) {
     const mapa = new Map();
     for (const linha of linhas) {
-        if (!mapa.has(linha.CartaID)) {
-            mapa.set(linha.CartaID, []);
+        if (!mapa.has(linha.cartaid)) {
+            mapa.set(linha.cartaid, []);
         }
-        mapa.get(linha.CartaID).push(linha.Name);
+        mapa.get(linha.cartaid).push(linha.name);
     }
     return mapa;
 }
@@ -18,102 +18,94 @@ function converterPoder(power) {
 
 class CartaModel {
 
-    // Consultar todas as cartas
-    static listarTodas() {
-        const sql = 'SELECT * FROM Cartas';
-
-        return db.prepare(sql).all();
+    static async listarTodas() {
+        const [linhas] = await db.execute('SELECT * FROM cartas');
+        return linhas;
     }
 
-    // Consultar uma carta pelo ID
-    static buscarPorId(id) {
-        const sql = 'SELECT * FROM Cartas WHERE ID = ?';
-
-        return db.prepare(sql).get(id);
+    static async buscarPorId(id) {
+        const [linhas] = await db.execute('SELECT * FROM cartas WHERE id = ?', [id]);
+        return linhas[0];
     }
 
-    static listarCompletas() {
-        const cartas = db.prepare('SELECT * FROM Cartas ORDER BY ID').all();
+    static async listarCompletas() {
+        const [cartas] = await db.execute('SELECT * FROM cartas ORDER BY id');
 
-        const tribos = agruparPorCarta(db.prepare(`
-            SELECT ct.CartaID, t.Name
-            FROM Carta_Tribo ct
-            JOIN Tribos t ON t.ID = ct.TriboID
-            ORDER BY t.ID
-        `).all());
+        const [linhasTribos] = await db.execute(`
+            SELECT ct.cartaid, t.name
+            FROM carta_tribo ct
+            JOIN tribos t ON t.id = ct.triboid
+            ORDER BY t.id
+        `);
 
-        const sigilos = agruparPorCarta(db.prepare(`
-            SELECT cs.CartaID, s.Name
-            FROM Carta_Sigilo cs
-            JOIN Sigilos s ON s.ID = cs.SigiloID
-            ORDER BY s.ID
-        `).all());
+        const [linhasSigilos] = await db.execute(`
+            SELECT cs.cartaid, s.name
+            FROM carta_sigilo cs
+            JOIN sigilos s ON s.id = cs.sigiloid
+            ORDER BY s.id
+        `);
 
-        const tracos = agruparPorCarta(db.prepare(`
-            SELECT cc.CartaID, c.Name
-            FROM Carta_Caracteristica cc
-            JOIN Caracteristicas c ON c.ID = cc.CaracteristicaID
-            ORDER BY c.ID
-        `).all());
+        const [linhasTracos] = await db.execute(`
+            SELECT cc.cartaid, c.name
+            FROM carta_caracteristica cc
+            JOIN caracteristicas c ON c.id = cc.caracteristicaid
+            ORDER BY c.id
+        `);
+
+        const tribos = agruparPorCarta(linhasTribos);
+        const sigilos = agruparPorCarta(linhasSigilos);
+        const tracos = agruparPorCarta(linhasTracos);
 
         return cartas.map(function (c) {
             return {
-                id: c.ID,
-                nome: c.Name,
-                power: converterPoder(c.Power),
-                health: c.Health,
-                costAmount: c.CostAmount,
-                costType: c.CostType,
-                tribes: tribos.get(c.ID) || [],
-                sigils: sigilos.get(c.ID) || [],
-                traits: tracos.get(c.ID) || [],
+                id: c.id,
+                nome: c.name,
+                power: converterPoder(c.power),
+                health: c.health,
+                costAmount: c.costamount,
+                costType: c.costtype,
+                tribes: tribos.get(c.id) || [],
+                sigils: sigilos.get(c.id) || [],
+                traits: tracos.get(c.id) || [],
             };
         });
     }
-    
-    static buscarCompletaPorId(id) {
-        return CartaModel.listarCompletas().find(function (c) {
+
+    static async buscarCompletaPorId(id) {
+        const todas = await CartaModel.listarCompletas();
+        return todas.find(function (c) {
             return c.id === id;
         });
     }
-    
-    // Cadastrar uma carta
-    static criar(nome, poder, vida, custo, tipocusto) {
-        const sql = `
-            INSERT INTO Cartas (Name, Power, Health, CostAmount, CostType)
-            VALUES (?, ?, ?, ?, ?)
-        `;
-        return db.prepare(sql).run(nome, poder, vida, custo, tipocusto);
+
+    static async criar(nome, poder, vida, custo, tipocusto) {
+        const [resultado] = await db.execute(
+            'INSERT INTO cartas (name, power, health, costamount, costtype) VALUES (?, ?, ?, ?, ?)',
+            [nome, poder, vida, custo, tipocusto]
+        );
+        return resultado;
     }
 
-    // Atualizar uma carta
-    static atualizar(id, nome, poder, vida, custo, tipocusto) {
-        const sql = `
-            UPDATE Cartas
-            SET Name = ?, Power = ?, Health = ?, CostAmount = ?, CostType = ?
-            WHERE ID = ?
-        `;
-
-        return db.prepare(sql).run(nome, poder, vida, custo, tipocusto, id);
+    static async atualizar(id, nome, poder, vida, custo, tipocusto) {
+        const [resultado] = await db.execute(
+            'UPDATE cartas SET name = ?, power = ?, health = ?, costamount = ?, costtype = ? WHERE id = ?',
+            [nome, poder, vida, custo, tipocusto, id]
+        );
+        return resultado;
     }
 
-    // Excluir uma carta
-    static excluir(id) {
-        const sql = 'DELETE FROM Cartas WHERE ID = ?';
-
-        return db.prepare(sql).run(id);
+    static async excluir(id) {
+        const [resultado] = await db.execute('DELETE FROM cartas WHERE id = ?', [id]);
+        return resultado;
     }
 
-    static adicionarSigilo(cartaID, sigiloID) {
-        const sql = `
-            INSERT INTO Carta_Sigilo (CartaID, SigiloID)
-            VALUES (?, ?)
-        `;
-
-        return db.prepare(sql).run(cartaID, sigiloID);
+    static async adicionarSigilo(cartaID, sigiloID) {
+        const [resultado] = await db.execute(
+            'INSERT INTO carta_sigilo (cartaid, sigiloid) VALUES (?, ?)',
+            [cartaID, sigiloID]
+        );
+        return resultado;
     }
 }
-console.log("[DEBUG]cartamodel.js carregado");
-//console.log(CartaModel.listarTodas());
 
 module.exports = CartaModel;

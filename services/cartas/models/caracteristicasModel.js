@@ -1,50 +1,36 @@
 const db = require('../config/connection.js');
 
-class CaracteristicaModel{
-  //Lista todas as características
-  static  listarTodas(){
-    const sql = 'SELECT * FROM Caracteristicas';
-
-    return db.prepare(sql).all();
+class CaracteristicaModel {
+  static async listarTodas() {
+    const [linhas] = await db.execute('SELECT * FROM caracteristicas');
+    return linhas;
   }
 
-  //busca uma caracteristica pelo id
-  static buscarPorId(id){
-    const sql = 'SELECT * FROM Caracteristicas WHERE ID = ? ';
-
-  return db.prepare(sql).get(id);
+  static async buscarPorId(id) {
+    const [linhas] = await db.execute('SELECT * FROM caracteristicas WHERE id = ?', [id]);
+    return linhas[0];
   }
 
-  //Cria uma nova característica a partir das informações de nome e descricao
-  static criar(nome, descricao){
-    const sql = `
-    INSERT INTO Caracteristicas(Name, Description)
-    VALUES (?, ?)
-    `;
-
-    return db.prepare(sql).run(nome, descricao);
+  static async criar(nome, descricao) {
+    const [resultado] = await db.execute(
+      'INSERT INTO caracteristicas (name, description) VALUES (?, ?)',
+      [nome, descricao]
+    );
+    return resultado;
   }
 
-  //Edita uma tabela a partir de um id
-  static atualizar(id, novonome, novadescricao){
-    const sql = `
-    UPDATE Caracteristicas
-    SET Name = ?, Description = ?
-    WHERE Id = ?
-    `;
-
-    return db.prepare(sql).run(novonome, novadescricao, id);
+  static async atualizar(id, novonome, novadescricao) {
+    const [resultado] = await db.execute(
+      'UPDATE caracteristicas SET name = ?, description = ? WHERE id = ?',
+      [novonome, novadescricao, id]
+    );
+    return resultado;
   }
 
-  static excluir(id){
-    const sql='DELETE FROM Caracteristicas WHERE id = ?';
-
-    return db.prepare(sql).run(id)
-  };
+  static async excluir(id) {
+    const [resultado] = await db.execute('DELETE FROM caracteristicas WHERE id = ?', [id]);
+    return resultado;
+  }
 }
-
-console.log("[DEBUG]Características.js Carregado");
-
-//console.log(CaracteristicaModel.listarTodas());
 
 module.exports = CaracteristicaModel;
