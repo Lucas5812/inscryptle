@@ -1,4 +1,4 @@
-function fazerSlug(texto) {
+function normalizaNome(texto) {
   return texto
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
@@ -7,7 +7,7 @@ function fazerSlug(texto) {
 }
 
 function iniciais(nome) {
-  return fazerSlug(nome).split('-').filter(Boolean).slice(0, 2)
+  return normalizaNome(nome).split('-').filter(Boolean).slice(0, 2)
     .map(function (p) { return p[0].toUpperCase(); }).join('') || '?';
 }
 
@@ -30,7 +30,7 @@ function criarIcone(tipo, nome) {
 
   const img = document.createElement('img');
   img.alt = '';
-  img.src = 'img/' + tipo + '/' + fazerSlug(nome) + '.png';
+  img.src = 'img/' + tipo + '/' + normalizaNome(nome) + '.png';
   img.addEventListener('error', function () {
     img.remove();
     span.classList.add('icone-texto');
@@ -44,7 +44,7 @@ function criarCartaCelula(carta) {
   const box = document.createElement('div');
   box.className = 'carta-celula';
 
-  const arquivo = fazerSlug(carta.nome) + (nomesRepetidos.has(carta.nome) ? '-' + carta.id : '');
+  const arquivo = normalizaNome(carta.nome) + (nomesRepetidos.has(carta.nome) ? '-' + carta.id : '');
   const img = document.createElement('img');
   img.className = 'carta-img';
   img.alt = carta.nome;
