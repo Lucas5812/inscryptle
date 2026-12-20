@@ -31,7 +31,7 @@ class UsuarioController {
       if (!EMAIL_VALIDO.test(email) || email.length > 100) {
         return res.status(400).json({ erro: 'Informe um email válido.' });
       }
-      if (senha.length < 6) {
+      if (senha.length < 8) {
         return res.status(400).json({ erro: 'A senha deve ter pelo menos 6 caracteres.' });
       }
       if (Buffer.byteLength(senha) > 72) {
@@ -90,7 +90,6 @@ class UsuarioController {
     }
   }
 
-  // Quem sou eu? Usado pelo site para saber se o token guardado ainda vale
   static async eu(req, res) {
     try {
       const usuario = await UsuarioModel.buscarPorId(req.usuario.id);

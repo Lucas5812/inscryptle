@@ -37,13 +37,11 @@ class PartidaModel {
         partida = await buscarDaPessoa(conexao, usuarioId, desafioId, true);
       }
 
-      // Já acertou hoje: palpites extras não entram no histórico
       if (partida.concluido) {
         await conexao.commit();
         return { partida: formatar(partida), registrado: false };
       }
 
-      // Mesma carta de novo: não conta duas vezes
       const [repetido] = await conexao.execute(
         'SELECT 1 FROM palpites WHERE partidaid = ? AND cartaid = ?',
         [partida.partidaid, cartaId]
@@ -75,7 +73,6 @@ class PartidaModel {
     }
   }
 
-  // A partida da pessoa em um desafio, com os ids das cartas tentadas na ordem (ou null)
   static async buscarDoDesafio(usuarioId, desafioId) {
     const partida = await buscarDaPessoa(db, usuarioId, desafioId, false);
     if (!partida) {
@@ -88,7 +85,6 @@ class PartidaModel {
     return { ...formatar(partida), palpites: palpites.map(function (p) { return p.cartaid; }) };
   }
 
-  // Todas as partidas da pessoa (mais recentes primeiro), cada uma com os ids das cartas tentadas
   static async historico(usuarioId) {
     const [partidas] = await db.execute(
       'SELECT * FROM partidas WHERE usuarioid = ? ORDER BY datainicio DESC, partidaid DESC',

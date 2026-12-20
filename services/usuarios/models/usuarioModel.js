@@ -1,6 +1,5 @@
 const db = require('../config/connection.js');
 
-// Colunas do banco (usuarioid, nome, email, senha, tipo) -> nomes usados no código
 const COLUNAS = 'usuarioid AS id, nome, email, senha, tipo';
 
 class UsuarioModel {
@@ -19,7 +18,6 @@ class UsuarioModel {
     return linhas[0];
   }
 
-  // Todo cadastro pelo site nasce como 'Jogador'; Admin só é definido direto no banco
   static async criar(nome, email, senhaHash) {
     const [resultado] = await db.execute(
       "INSERT INTO usuarios (nome, email, senha, tipo) VALUES (?, ?, ?, 'Jogador')",
