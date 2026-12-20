@@ -109,6 +109,15 @@ function celula(texto, classe) {
 
 }
 
+function celulaNo(no, classe) {
+  const td = document.createElement('td');
+  td.appendChild(no);
+  if (classe) {
+    td.className = classe;
+  }
+  return td;
+}
+
 function textoNumero(valor, status) {
   const base = String(valor);
   if (status === 'maior') {
@@ -128,15 +137,15 @@ function adicionarLinha(dados) {
   const carta = dados.carta;
   const resultado = dados.resultado;
 
-  
+
   const tr = document.createElement('tr');
-  tr.appendChild(celula(carta.nome));
+  tr.appendChild(celulaNo(criarCartaCelula(carta)));
   tr.appendChild(celula(textoNumero(carta.power, resultado.power), resultado.power));
   tr.appendChild(celula(textoNumero(carta.health, resultado.health), resultado.health));
   tr.appendChild(celula(textoNumero(carta.costAmount, resultado.costAmount), resultado.costAmount));
   tr.appendChild(celula(carta.costType, resultado.costType));
-  tr.appendChild(celula(textoLista(carta.tribes), resultado.tribes));
-  tr.appendChild(celula(textoLista(carta.sigils), resultado.sigils));
+  tr.appendChild(celulaNo(criarListaIcones('tribos', carta.tribes), resultado.tribes));
+  tr.appendChild(celulaNo(criarListaIcones('sigilos', carta.sigils), resultado.sigils));
   tr.appendChild(celula(textoLista(carta.traits), resultado.traits));
   tbody.prepend(tr);
 }
@@ -153,11 +162,17 @@ function adicionarDica(dados) {
       continue;
     }
 
-    let valor = dados.valor;
-    if (valor === null || valor === undefined || (Array.isArray(valor) && valor.length === 0)) {
-      valor = 'Nenhum';
+    const valor = dados.valor;
+    const vazio = valor === null || valor === undefined || (Array.isArray(valor) && valor.length === 0);
+    if (vazio) {
+      tr.appendChild(celula('Nenhum', 'certo'));
+    } else if (coluna === 'tribes') {
+      tr.appendChild(celulaNo(criarListaIcones('tribos', valor), 'certo'));
+    } else if (coluna === 'sigils') {
+      tr.appendChild(celulaNo(criarListaIcones('sigilos', valor), 'certo'));
+    } else {
+      tr.appendChild(celula(valor, 'certo'));
     }
-    tr.appendChild(celula(valor, 'certo'));
   }
 
   tbody.prepend(tr);
@@ -259,7 +274,6 @@ async function pedirDica() {
   if (jogoTerminado || botaodica.disabled) {
     return;
   }
-
   botaodica.disabled = true;
 
   try {
@@ -277,18 +291,18 @@ async function pedirDica() {
 
     if (dados.mensagem) {
       mensagem.textContent = dados.mensagem;
-      return;
+      return; 
     }
 
     adicionarDica(dados);
     if (!dados.salva) {
-      salvarDicaLocal(dados)
+      salvarDicaLocal(dados); 
     }
-
+  
   } catch (erro) {
     console.error('Erro ao pedir dica:', erro);
     mensagem.textContent = 'Não foi possível pegar a dica. Tente de novo.';
-    botaodica.disabled = false;
+    botaodica.disabled = false; 
   }
 }
 
@@ -348,6 +362,7 @@ async function retomarPartida() {
 async function iniciar() {
   try {
     cartas = await buscarCartas();
+    registrarNomesRepetidos(cartas);
   } catch (erro) {
     mensagem.textContent = 'Não foi possível carregar as cartas.';
     return;
