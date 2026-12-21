@@ -1,0 +1,75 @@
+{
+  "family": "inscryptle-usuarios",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": [
+    "FARGATE"
+  ],
+  "cpu": "256",
+  "memory": "512",
+  "runtimePlatform": {
+    "cpuArchitecture": "X86_64",
+    "operatingSystemFamily": "LINUX"
+  },
+  "executionRoleArn": "arn:aws:iam::SEU_ID_DA_CONTA:role/ecsTaskExecutionRole",
+  "containerDefinitions": [
+    {
+      "name": "usuarios",
+      "image": "SEU_ID_DA_CONTA.dkr.ecr.SUA_REGIAO.amazonaws.com/inscryptle-usuarios:latest",
+      "essential": true,
+      "portMappings": [
+        {
+          "name": "usuarios",
+          "containerPort": 3003,
+          "protocol": "tcp",
+          "appProtocol": "http"
+        }
+      ],
+      "environment": [
+        {
+          "name": "PORT",
+          "value": "3003"
+        },
+        {
+          "name": "DB_HOST",
+          "value": "ENDPOINT_DO_RDS"
+        },
+        {
+          "name": "DB_PORT",
+          "value": "3306"
+        },
+        {
+          "name": "DB_USER",
+          "value": "admin"
+        }
+      ],
+      "secrets": [
+        {
+          "name": "DB_PASSWORD",
+          "valueFrom": "ARN_DO_SECRET_inscryptle-app:DB_PASSWORD::"
+        },
+        {
+          "name": "JWT_SECRET",
+          "valueFrom": "ARN_DO_SECRET_inscryptle-app:JWT_SECRET::"
+        }
+      ],
+      "healthCheck": {
+        "command": [
+          "CMD-SHELL",
+          "wget -qO- http://localhost:3003/saude || exit 1"
+        ],
+        "interval": 30,
+        "timeout": 5,
+        "retries": 3,
+        "startPeriod": 20
+      },
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/inscryptle",
+          "awslogs-region": "SUA_REGIAO",
+          "awslogs-stream-prefix": "usuarios"
+        }
+      }
+    }
+  ]
+}

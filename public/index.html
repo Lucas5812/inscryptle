@@ -7,11 +7,6 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <!--
-    <header>
-      <h3 class="destaque">Inscryptle</h3>
-    </header>
-  -->
 
   <div name="Container inicial">
     <h1 class="destaque"> Bem vindo ao Inscryptle</h1>
@@ -26,8 +21,9 @@
     </span>
     <input type="button"  class="botao" value="ADIVINHE!" name="AdvBtn" id="AdvBtn" style="color: gold; background-color: gray;">
     <span id="mensagem"></span>
+    <p id="avisoLogin" style="display: none;">Você está jogando sem conta. <a href="login.html" class="destaque">Entre</a> para salvar seu histórico.</p>
     <br><br>
-    <input type="button" class="botao" value="Venda sua alma - Dica" style="color: lightcoral; background-color: gray;">
+    <input type="button" class="botao" value="Venda sua alma - Dica" name="Botao de dica" id="DicaBtn" style="color: lightcoral; background-color: gray;">
 </div>
   <br>
 
@@ -52,6 +48,8 @@
   <footer>
     <p class="destaque">Criado por: Lucas Leandro e Ronaldo Cesar; ADS 2025.1</p>
   </footer>
+  <script src="auth.js"></script>
+  <script src="icones.js"></script>
   <script src="script.js"></script>
 </body>
 </html>
