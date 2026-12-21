@@ -42,7 +42,7 @@ jobs:
       DB_PORT: 3306
       DB_USER: root
       DB_PASSWORD: root
-      JWT_SECRET: segredo
+      JWT_SECRET: segredo-de-teste-do-ci-123
 
     steps:
       - name: Baixar o código do repositório

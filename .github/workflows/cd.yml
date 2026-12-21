@@ -1,0 +1,65 @@
+name: CD
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cd-producao
+  cancel-in-progress: false   
+
+jobs:
+  implantar:
+    name: Implantar no EC2
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    env:
+      EC2_HOST: ${{ secrets.EC2_HOST }}
+      EC2_USER: ${{ secrets.EC2_USER }}
+      APP_DIR: ${{ vars.APP_DIR || '/home/ubuntu/inscryptle' }}
+
+    steps:
+      - name: Baixar o código exato que passou no CI
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Preparar a chave SSH
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "${{ secrets.EC2_SSH_KEY }}" > ~/.ssh/ec2.pem
+          chmod 600 ~/.ssh/ec2.pem
+          ssh-keyscan -H "$EC2_HOST" >> ~/.ssh/known_hosts
+
+      - name: Enviar o código para o EC2
+        run: |
+          rsync -az --delete \
+            --exclude '.git' --exclude '.github' --exclude 'node_modules' \
+            --exclude '.env' --exclude 'db/' --exclude 'test/' --exclude 'deploy/' \
+            -e "ssh -i ~/.ssh/ec2.pem" \
+            ./ "$EC2_USER@$EC2_HOST:$APP_DIR/"
+
+      - name: Reconstruir e subir os containers
+        run: |
+          ssh -i ~/.ssh/ec2.pem "$EC2_USER@$EC2_HOST" "cd '$APP_DIR' && docker compose up -d --build --remove-orphans && docker image prune -f"
+
+      - name: Conferir se o site respondeu
+        run: |
+          for i in $(seq 1 20); do
+            if ssh -i ~/.ssh/ec2.pem "$EC2_USER@$EC2_HOST" "curl -fsS http://localhost:3000/saude"; then
+              echo; echo "Deploy concluído."
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "O gateway não respondeu em /saude. Últimos logs:"
+          ssh -i ~/.ssh/ec2.pem "$EC2_USER@$EC2_HOST" "cd '$APP_DIR' && docker compose logs --tail=50"
+          exit 1
