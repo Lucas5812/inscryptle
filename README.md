@@ -130,8 +130,6 @@ O token é enviado no cabeçalho `Authorization: Bearer <token>`.
 | Revalidação HTTP | Express (`ETag`) | O navegador pergunta se o arquivo mudou e recebe `304` quando não mudou. |
 | Estado no navegador | `localStorage` | Guarda o token de login e a dica do dia (até a virada do dia em UTC). |
 
-O cache de dados no servidor (por exemplo, a lista de cartas em memória ou `Cache-Control` nas respostas) está previsto em [Em desenvolvimento](#em-desenvolvimento).
-
 ## Estrutura do projeto
 
 ```
@@ -158,7 +156,7 @@ inscryptle/
 └── iniciar.js                      # sobe gateway e serviços juntos (sem Docker)
 ```
 
-As imagens seguem uma regra de nomes: o nome da carta (ou sigilo, ou tribo) sem acentos, em minúsculas e com hífens. Por exemplo, "Rã-touro" vira `public/img/cartas/ra-touro.png` e "Toque da Morte" vira `public/img/sigilos/toque-da-morte.png`. Cartas com o mesmo nome levam o id no arquivo (`alce-20.png`).
+As imagens seguem uma regra de nomes: o nome da carta (ou sigilo, ou tribo) sem acentos, em minúsculas e com hífens. Por exemplo, "Rã-touro" vira `public/img/cartas/ra-touro.png` e "Toque da Morte" vira `public/img/sigilos/toque-da-morte.png`.
 
 ## Como executar
 
