@@ -6,4 +6,5 @@ const router = express.Router();
 router.get('/', CartaController.listar);
 router.get('/:id', CartaController.buscar);
 
+
 module.exports = router;

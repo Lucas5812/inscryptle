@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inscryptle</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <Header><h1 class="destaque">Inscryptle</h1></Header>
+    <p>Selecione uma carta para editar</p>
+
+    <span class="autocomplete-container">
+        <input type="text" placeholder="Digite o nome de uma carta" name="BuscaCarta" id="BuscaCarta" autocomplete="off" style="color: black;">
+        <div id="sugestoes" class="sugestoesCaixa"></div>
+    </span>
+    <input type="button"  class="botao" value="Buscar Carta" name="BuscaBtn" id="BuscaBtn" style="color: gold; background-color: gray;">
+    <span id="mensagem"></span>
+
+    <form action="[TBA]" method="post">
+        <label for="CartaId">Id da carta: </label>
+        <input type="number" name="CartaId" id="CartaId" disabled>
+        <br>
+
+        <label for="CartaNome">Nome da carta: </label>
+        <input type="text" name="CartaNome" id="CartaNome" disabled>
+
+        <br>
+        <label for="CartaPoder">Pontos de poder da carta: </label>
+        <input type="text" name="CartaPoder" id="CartaPoder" disabled>
+
+        <br>
+        <label for="CartaVida">Pontos de vida da carta: </label>
+        <input type="text" name="CartaVida" id="CartaVida" disabled>
+
+        <br>
+        <label for="CartaCusto">Custo de sacrificio da carta: </label>
+        <input type="text" name="CartaCusto" id="CartaCusto" disabled>
+
+        <br>
+        <label for="CartaSacrificio">Tipo de sacrifício da carta: </label>
+        <select name="CartaSacrificio" id="CartaSacrificio" disabled>
+            <option value="">Selecione...</option>
+            <optgroup>
+                <option value="sangue">Sangue</option>
+                <option value="ossos">Ossos</option>
+                <option value="nenhum">Nenhum</option>
+            </optgroup>
+        </select>
+        
+        <br>
+        <label for="CartaTribo">Tribo(s) ao qual a carta pertence: </label>
+        <input type="text" name="TribosListadas" id="TribosListadas" disabled>
+        <details name="CartaTribo">
+            <summary>Tribos da carta</summary>
+            <div class="ConteudoTribo">
+                <p>piipopo</p>
+            </div>
+        </details>
+
+        <br>
+        <label for="CartaSigilo">Sigilo(s) que a carta possui: </label>
+        <input type="text" name="SigilosListados" id="SigilosListados" disabled>
+        <details name="CartaSigilo">
+            <summary>Tribos da carta</summary>
+            <div class="ConteudoSigilo">
+                <p>piipopo</p>
+            </div>
+        </details>
+
+        <br>
+        <label for="CartaSigilo">Característica(s) que a carta possui: </label>
+        <input type="text" name="CaracteristicasListadas" id="CaracteristicasListadas" disabled>
+        <details name="Cartacaracteristica">
+            <summary>Tribos da carta</summary>
+            <div class="ConteudoCaracteristicas">
+                <p></p>
+            </div>
+        </details>
+
+        <input type="submit" value="Atualizar Carta">
+        <button type="button">Excluir</button>
+    </form>
+
+    <script src="editor.js"></script>
+</body>
+</html>
