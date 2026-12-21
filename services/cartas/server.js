@@ -5,6 +5,10 @@ const db = require('./config/connection.js');
 const app = express();
 const porta = process.env.PORT || 3001;
 
+app.get('/saude', function (req, res) {
+  res.json({ status: 'ok' });
+});
+
 app.use('/cartas', cartaRoutes);
 
 db.testarConexao().then(function () {

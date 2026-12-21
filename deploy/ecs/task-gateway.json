@@ -1,0 +1,65 @@
+{
+  "family": "inscryptle-gateway",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": [
+    "FARGATE"
+  ],
+  "cpu": "256",
+  "memory": "512",
+  "runtimePlatform": {
+    "cpuArchitecture": "X86_64",
+    "operatingSystemFamily": "LINUX"
+  },
+  "executionRoleArn": "arn:aws:iam::SEU_ID_DA_CONTA:role/ecsTaskExecutionRole",
+  "containerDefinitions": [
+    {
+      "name": "gateway",
+      "image": "SEU_ID_DA_CONTA.dkr.ecr.SUA_REGIAO.amazonaws.com/inscryptle-gateway:latest",
+      "essential": true,
+      "portMappings": [
+        {
+          "name": "gateway",
+          "containerPort": 3000,
+          "protocol": "tcp",
+          "appProtocol": "http"
+        }
+      ],
+      "environment": [
+        {
+          "name": "PORT",
+          "value": "3000"
+        },
+        {
+          "name": "CARTAS_URL",
+          "value": "http://cartas:3001"
+        },
+        {
+          "name": "JOGO_URL",
+          "value": "http://jogo:3002"
+        },
+        {
+          "name": "USUARIOS_URL",
+          "value": "http://usuarios:3003"
+        }
+      ],
+      "healthCheck": {
+        "command": [
+          "CMD-SHELL",
+          "wget -qO- http://localhost:3000/saude || exit 1"
+        ],
+        "interval": 30,
+        "timeout": 5,
+        "retries": 3,
+        "startPeriod": 20
+      },
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/inscryptle",
+          "awslogs-region": "SUA_REGIAO",
+          "awslogs-stream-prefix": "gateway"
+        }
+      }
+    }
+  ]
+}

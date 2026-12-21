@@ -11,6 +11,10 @@ if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 16) {
   process.exit(1);
 }
 
+app.get('/saude', function (req, res) {
+  res.json({ status: 'ok' });
+});
+
 app.use(express.json());
 app.use('/usuarios', usuarioRoutes);
 app.use('/partidas', partidaRoutes);

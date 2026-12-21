@@ -7,10 +7,13 @@ const dicaRoutes = require ("./routes/dicaRoutes.js")
 const app = express();
 const porta = process.env.PORT || 3002;
 
+app.get('/saude', function (req, res) {
+  res.json({ status: 'ok' });
+});
+
 app.use(express.json());
 app.use('/palpite', jogoRoutes);
 app.use('/dica', dicaRoutes);
-
 
 db.testarConexao().then(function () {
   app.listen(porta, () => {

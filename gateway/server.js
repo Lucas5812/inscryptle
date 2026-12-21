@@ -3,9 +3,9 @@ const express = require('express');
 
 const app = express()
 const porta = process.env.PORT || 3000;
-const cartasUrl = process.env.cartasUrl || 'http://localhost:3001';
-const jogoUrl = process.env.jogoUrl || 'http://localhost:3002';
-const usuariosUrl = process.env.usuariosUrl || 'http://localhost:3003';
+const cartasUrl = process.env.CARTAS_URL || process.env.cartasUrl || 'http://localhost:3001';
+const jogoUrl = process.env.JOGO_URL || process.env.jogoUrl || 'http://localhost:3002';
+const usuariosUrl = process.env.USUARIOS_URL || process.env.usuariosUrl || 'http://localhost:3003';
 
 function encaminhar(urlBase) {
     return async function (req, res) {
@@ -15,7 +15,6 @@ function encaminhar(urlBase) {
                 method: req.method,
                 headers: {
                     'Content-Type': 'application/json',
-                    // repassa o token de login para o serviço
                     ...(req.headers.authorization ? { Authorization: req.headers.authorization } : {}),
                 },
                 body: existe ? JSON.stringify(req.body) : undefined,
@@ -28,6 +27,11 @@ function encaminhar(urlBase) {
         }
     };
 }
+
+app.get('/saude', function (req, res) {
+  res.json({ status: 'ok' });
+});
+
 app.use(express.json());
 app.use(express.static(path.join(__dirname, '..', 'public'), { index: 'main.html' }));
 app.use('/cartas', encaminhar(cartasUrl));
