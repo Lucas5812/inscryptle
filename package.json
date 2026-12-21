@@ -13,10 +13,13 @@
     "start:gateway": "node gateway/server.js",
     "test": "node --test --test-reporter=spec test/api-test.js"
   },
-  "engines": { "node": ">=22.13" },
-
+  "engines": {
+    "node": ">=22.13"
+  },
   "dependencies": {
+    "bcryptjs": "^3.0.3",
     "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.3",
     "mysql2": "^3.26.7"
   }
 }
